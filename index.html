@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arcan — Idle RPG</title>
+  <meta name="description" content="Um idle RPG no universo Arcan — batalhe, evolua e ascenda de rank." />
+  <meta name="theme-color" content="#0a0a0f" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Arcan RPG" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:       #0a0a0f;
+      --bg2:      #12121a;
+      --bg3:      #1a1a26;
+      --border:   #2a2a40;
+      --border2:  #3a3a58;
+      --text:     #e8e4d8;
+      --muted:    #7a7690;
+      --purple:   #9d8fdd;
+      --purple2:  #534ab7;
+      --gold:     #c9a84c;
+      --gold2:    #8c6a1e;
+      --red:      #c0443a;
+      --red2:     #8a1f1a;
+      --teal:     #4aada0;
+      --blue:     #4a8ac0;
+      --font-title: 'Cinzel', serif;
+      --font-body:  'Crimson Pro', Georgia, serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    /* ── Header ── */
+    #header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+      flex-shrink: 0;
+    }
+    #header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    #char-name {
+      font-family: var(--font-title);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+    #char-rank-badge {
+      font-family: var(--font-title);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--purple);
+      border: 1px solid var(--purple2);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+    .stat-row {
+      display: flex;
+      gap: 18px;
+    }
+    .stat { display: flex; flex-direction: column; }
+    .stat-lbl { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .stat-val { font-family: var(--font-title); font-size: 17px; font-weight: 600; color: var(--text); }
+    .bars { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+    .bar-row { display: flex; align-items: center; gap: 8px; }
+    .bar-label { font-size: 10px; width: 32px; color: var(--muted); letter-spacing: 0.06em; }
+    .bar-wrap { flex: 1; background: var(--bg); border-radius: 2px; height: 5px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 2px; transition: width 0.35s ease; }
+    .bar-hp   { background: var(--red); }
+    .bar-xp   { background: var(--purple); }
+    .bar-mana { background: var(--blue); }
+    .bar-num  { font-size: 10px; color: var(--muted); width: 60px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* ── Tabs ── */
+    #tabs {
+      display: flex;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .tab {
+      flex: 1;
+      padding: 9px 4px;
+      font-family: var(--font-title);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .tab.active { color: var(--gold); border-color: var(--gold); }
+
+    /* ── Scroll content ── */
+    #content {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .pane { display: none; padding: 14px 14px; }
+    .pane.active { display: block; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-family: var(--font-title);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    /* ── Enemy ── */
+    .enemy-row { display: flex; align-items: center; gap: 12px; }
+    .enemy-icon { font-size: 38px; width: 58px; height: 58px; display: flex; align-items: center; justify-content: center; background: var(--bg3); border-radius: 8px; flex-shrink: 0; }
+    .enemy-meta { flex: 1; min-width: 0; }
+    .enemy-name { font-family: var(--font-title); font-size: 15px; font-weight: 600; color: var(--text); }
+    .enemy-type { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-style: italic; }
+    .enemy-hp-text { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    /* ── Skill buttons ── */
+    .skills { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; }
+    .skill-btn {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--font-body);
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      text-align: left;
+    }
+    .skill-btn:active { transform: scale(0.97); }
+    .skill-btn:hover { background: var(--bg2); border-color: var(--border2); }
+    .skill-btn.attack { border-color: var(--red2); color: var(--red); }
+    .skill-btn.magic  { border-color: var(--purple2); color: var(--purple); }
+    .skill-btn.flee   { color: var(--muted); }
+    .skill-btn:disabled { opacity: 0.35; cursor: default; }
+
+    /* ── Log ── */
+    #log {
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--muted);
+      max-height: 130px;
+      overflow-y: auto;
+    }
+    .log-hit    { color: var(--text); }
+    .log-dmg    { color: var(--red); }
+    .log-gold   { color: var(--gold); }
+    .log-magic  { color: var(--purple); }
+    .log-level  { color: var(--teal); font-family: var(--font-title); font-size: 12px; letter-spacing: 0.06em; }
+
+    /* ── Dialog ── */
+    #dialog-box {
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-style: italic;
+      line-height: 1.7;
+      color: var(--text);
+      background: var(--bg3);
+      border-left: 2px solid var(--gold2);
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      min-height: 58px;
+    }
+    #dialog-speaker { font-size: 10px; font-style: normal; font-family: var(--font-title); letter-spacing: 0.1em; color: var(--gold); margin-bottom: 5px; }
+    .dialog-loading { color: var(--muted); font-size: 13px; }
+    .dialog-btns { display: flex; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
+    .dialog-btn {
+      background: transparent;
+      border: 1px solid var(--border2);
+      border-radius: 5px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-family: var(--font-body);
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .dialog-btn:hover { color: var(--gold); border-color: var(--gold2); }
+
+    /* ── Upgrades ── */
+    .upg-btn {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      margin-bottom: 8px;
+      text-align: left;
+    }
+    .upg-btn:active { transform: scale(0.98); }
+    .upg-btn:hover { background: var(--bg2); border-color: var(--border2); }
+    .upg-btn:disabled { opacity: 0.35; cursor: default; }
+    .upg-icon { font-size: 20px; width: 32px; text-align: center; flex-shrink: 0; }
+    .upg-info { flex: 1; }
+    .upg-name { font-family: var(--font-title); font-size: 12px; letter-spacing: 0.06em; color: var(--text); margin-bottom: 1px; }
+    .upg-desc { font-size: 12px; color: var(--muted); font-style: italic; }
+    .upg-cost { font-family: var(--font-title); font-size: 11px; color: var(--gold); white-space: nowrap; }
+    .prestige-btn {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--purple2);
+      border-radius: 7px;
+      padding: 12px 14px;
+      font-family: var(--font-title);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--purple);
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      margin-top: 6px;
+    }
+    .prestige-btn:hover { background: #1a183a; }
+    .prestige-btn:active { transform: scale(0.98); }
+    .prestige-btn:disabled { opacity: 0.35; cursor: default; }
+
+    /* ── Inventory ── */
+    .gear-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .gear-item {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      font-style: italic;
+    }
+    .gear-item.on { border-color: var(--gold2); color: var(--gold); }
+    .item-entry { font-size: 13px; color: var(--muted); padding: 4px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+    .item-entry:last-child { border-bottom: none; }
+
+    /* ── Idle badge ── */
+    #idle-badge {
+      display: none;
+      font-size: 10px;
+      font-family: var(--font-title);
+      letter-spacing: 0.08em;
+      color: var(--teal);
+      border: 1px solid var(--teal);
+      border-radius: 99px;
+      padding: 2px 8px;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* ── Ambient bg ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 40% at 50% 0%, #1a1230 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    #app { position: relative; z-index: 1; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <div id="header">
+    <div id="header-top">
+      <div>
+        <div id="char-name">Theodore Wolff</div>
+        <div style="font-size:11px; color:var(--muted); font-style:italic; margin-top:1px;" id="squadron-display">Esquadrão Corvus · Varyon</div>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
+        <div id="char-rank-badge">CAÇADOR</div>
+        <div id="idle-badge">⚡ AUTO</div>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-lbl">Nível</div><div class="stat-val" id="s-level">1</div></div>
+      <div class="stat"><div class="stat-lbl">Poder</div><div class="stat-val" id="s-power">100</div></div>
+      <div class="stat"><div class="stat-lbl">Ouro</div><div class="stat-val" id="s-gold">0</div></div>
+      <div class="stat"><div class="stat-lbl">Rank</div><div class="stat-val" id="s-prestige" style="color:var(--purple);">0</div></div>
+    </div>
+    <div class="bars">
+      <div class="bar-row">
+        <span class="bar-label">HP</span>
+        <div class="bar-wrap"><div class="bar-fill bar-hp" id="bar-hp" style="width:100%"></div></div>
+        <span class="bar-num" id="txt-hp">100/100</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">XP</span>
+        <div class="bar-wrap"><div class="bar-fill bar-xp" id="bar-xp" style="width:0%"></div></div>
+        <span class="bar-num" id="txt-xp">0/100</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Mana</span>
+        <div class="bar-wrap"><div class="bar-fill bar-mana" id="bar-mana" style="width:100%"></div></div>
+        <span class="bar-num" id="txt-mana">80/80</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div id="tabs">
+    <button class="tab active" onclick="showTab('battle')">⚔ Batalha</button>
+    <button class="tab" onclick="showTab('narrate')">✦ Narração</button>
+    <button class="tab" onclick="showTab('upgrades')">↑ Upgrades</button>
+    <button class="tab" onclick="showTab('inventory')">◈ Inventário</button>
+  </div>
+
+  <!-- Content panes -->
+  <div id="content">
+
+    <!-- BATALHA -->
+    <div class="pane active" id="pane-battle">
+      <div class="card">
+        <div class="card-title">Inimigo</div>
+        <div class="enemy-row">
+          <div class="enemy-icon" id="enemy-icon">👁</div>
+          <div class="enemy-meta">
+            <div class="enemy-name" id="enemy-name">Demônio Furiathi</div>
+            <div class="enemy-type" id="enemy-type">Raça: Vrókari · Varyon</div>
+            <div class="bar-wrap"><div class="bar-fill bar-hp" id="enemy-bar" style="width:100%"></div></div>
+            <div class="enemy-hp-text" id="enemy-hp-txt">60 / 60 HP</div>
+          </div>
+        </div>
+        <div class="skills">
+          <button class="skill-btn attack" onclick="doAttack()">⚔ Atacar</button>
+          <button class="skill-btn magic" id="btn-lunar" onclick="doSkill(0)">✦ Corte Lunar<br><span style="font-size:11px; opacity:0.7;">20 mana</span></button>
+          <button class="skill-btn magic" id="btn-domain" onclick="doSkill(1)">◈ Domínio Ancestral<br><span style="font-size:11px; opacity:0.7;">40 mana</span></button>
+          <button class="skill-btn flee" onclick="fleeEnemy()">⇥ Fugir</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Log de Batalha</div>
+        <div id="log"><span style="color:var(--muted); font-style:italic;">Aguardando ação...</span></div>
+      </div>
+    </div>
+
+    <!-- NARRAÇÃO IA -->
+    <div class="pane" id="pane-narrate">
+      <div class="card">
+        <div id="dialog-speaker">Narrador</div>
+        <div id="dialog-box">O universo Arcan aguarda o próximo movimento do Caçador...</div>
+        <div class="dialog-btns">
+          <button class="dialog-btn" onclick="getAI('battle')">⚔ Narrar batalha</button>
+          <button class="dialog-btn" onclick="getAI('lore')">📖 Lore do inimigo</button>
+          <button class="dialog-btn" onclick="getAI('world')">🌍 Descrever o mundo</button>
+          <button class="dialog-btn" onclick="getAI('enemy_speech')">💬 Inimigo fala</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- UPGRADES -->
+    <div class="pane" id="pane-upgrades">
+      <div class="card">
+        <div class="card-title">Melhorias</div>
+        <button class="upg-btn" id="upg-atk" onclick="buyUpgrade('atk')">
+          <div class="upg-icon">⚔</div>
+          <div class="upg-info"><div class="upg-name">Força de Ataque</div><div class="upg-desc">+10 de dano base</div></div>
+          <div class="upg-cost" id="cost-atk">50 ◈</div>
+        </button>
+        <button class="upg-btn" id="upg-hp" onclick="buyUpgrade('hp')">
+          <div class="upg-icon">❤</div>
+          <div class="upg-info"><div class="upg-name">Vitalidade</div><div class="upg-desc">+50 HP máximo</div></div>
+          <div class="upg-cost" id="cost-hp">80 ◈</div>
+        </button>
+        <button class="upg-btn" id="upg-mana" onclick="buyUpgrade('mana')">
+          <div class="upg-icon">◈</div>
+          <div class="upg-info"><div class="upg-name">Reserva de Mana</div><div class="upg-desc">+30 mana máxima</div></div>
+          <div class="upg-cost" id="cost-mana">60 ◈</div>
+        </button>
+        <button class="upg-btn" id="upg-regen" onclick="buyUpgrade('regen')">
+          <div class="upg-icon">✦</div>
+          <div class="upg-info"><div class="upg-name">Regeneração</div><div class="upg-desc">+HP/mana pós-batalha</div></div>
+          <div class="upg-cost" id="cost-regen">120 ◈</div>
+        </button>
+        <button class="upg-btn" id="upg-idle" onclick="buyUpgrade('idle')">
+          <div class="upg-icon">⚡</div>
+          <div class="upg-info"><div class="upg-name">Batalha Automática</div><div class="upg-desc">Ataca a cada 2s sem tocar</div></div>
+          <div class="upg-cost" id="cost-idle">200 ◈</div>
+        </button>
+      </div>
+      <div class="card">
+        <div class="card-title">Ascensão de Rank</div>
+        <div style="font-size:13px; color:var(--muted); font-style:italic; margin-bottom:10px;" id="prestige-desc">
+          Alcance nível 10 para ascender ao próximo rank. Você reinicia com bônus permanentes.
+        </div>
+        <button class="prestige-btn" id="btn-prestige" onclick="doPrestige()">✦ Ascender de Rank</button>
+      </div>
+    </div>
+
+    <!-- INVENTÁRIO -->
+    <div class="pane" id="pane-inventory">
+      <div class="card">
+        <div class="card-title">Equipamentos</div>
+        <div class="gear-grid">
+          <div class="gear-item on">⚔ Espada de Osso</div>
+          <div class="gear-item on">🛡 Manto Cinrath</div>
+          <div class="gear-item" id="gear-amulet">◈ Amuleto Arcanyth</div>
+          <div class="gear-item" id="gear-ring">✦ Anel de Fúria</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Itens Coletados</div>
+        <div id="items-list" style="font-size:13px; color:var(--muted); font-style:italic;">Nenhum item ainda.</div>
+      </div>
+    </div>
+
+  </div><!-- end #content -->
+</div><!-- end #app -->
+
+<script>
+const RANKS = ['Caçador','Caçador Sênior','Capitão','Capitão Ancestral','Divino'];
+const ENEMIES = [
+  { name:'Demônio Furiathi', type:'Raça: Vrókari · Varyon', icon:'👁', hp:60, atk:8, xp:25, gold:12, loot:'Fragmento de Fúria' },
+  { name:'Lobo Sombrio', type:'Demihuman · Floresta de Brelgorn', icon:'🐺', hp:45, atk:6, xp:18, gold:8, loot:'Pele de Lobo' },
+  { name:'Guarda Real Mytheras', type:'Humano · Ordem Real', icon:'⚔', hp:90, atk:14, xp:40, gold:22, loot:'Insígnia Real' },
+  { name:'Espectro de Kaelyra', type:'Arcano · Kaelyra', icon:'👻', hp:120, atk:18, xp:60, gold:35, loot:'Essência Espectral' },
+  { name:'Maldrath Ancião', type:'Raça: Cinrath · Zathari', icon:'💀', hp:200, atk:28, xp:100, gold:60, loot:'Pergaminho Antigo' },
+  { name:'Wyrm de Solvarya', type:'Besta · Solvarya', icon:'🐉', hp:320, atk:40, xp:160, gold:95, loot:'Escama Primordial' },
+];
+
+const G = {
+  level:1, xp:0, xpMax:100,
+  hp:100, hpMax:100,
+  mana:80, manaMax:80,
+  atk:18, gold:0, power:100,
+  prestige:0, regenLvl:0,
+  idleActive:false, idleTimer:null,
+  upgCount:{ atk:0, hp:0, mana:0, regen:0, idle:false },
+  items:{}
+};
+
+let enemy = null;
+
+function pickEnemy() {
+  const max = Math.min(Math.floor(G.level/2), ENEMIES.length-1);
+  const e = ENEMIES[Math.floor(Math.random()*(max+1))];
+  enemy = { ...e, curHp: e.hp };
+  updateEnemyUI();
+}
+
+function updateEnemyUI() {
+  if (!enemy) return;
+  document.getElementById('enemy-icon').textContent = enemy.icon;
+  document.getElementById('enemy-name').textContent = enemy.name;
+  document.getElementById('enemy-type').textContent = enemy.type;
+  const pct = Math.max(0,(enemy.curHp/enemy.hp)*100);
+  document.getElementById('enemy-bar').style.width = pct+'%';
+  document.getElementById('enemy-hp-txt').textContent = enemy.curHp+' / '+enemy.hp+' HP';
+}
+
+function updateUI() {
+  document.getElementById('s-level').textContent = G.level;
+  document.getElementById('s-power').textContent = G.power;
+  document.getElementById('s-gold').textContent = G.gold;
+  document.getElementById('s-prestige').textContent = G.prestige;
+  document.getElementById('char-rank-badge').textContent = RANKS[G.prestige]||RANKS[RANKS.length-1];
+  document.getElementById('bar-hp').style.width = Math.max(0,(G.hp/G.hpMax)*100)+'%';
+  document.getElementById('txt-hp').textContent = G.hp+'/'+G.hpMax;
+  document.getElementById('bar-xp').style.width = (G.xp/G.xpMax)*100+'%';
+  document.getElementById('txt-xp').textContent = G.xp+'/'+G.xpMax;
+  document.getElementById('bar-mana').style.width = (G.mana/G.manaMax)*100+'%';
+  document.getElementById('txt-mana').textContent = G.mana+'/'+G.manaMax;
+  document.getElementById('idle-badge').style.display = G.idleActive ? 'block' : 'none';
+  // upgrade costs
+  const base = {atk:50,hp:80,mana:60,regen:120,idle:200};
+  Object.keys(base).forEach(k=>{
+    const el = document.getElementById('cost-'+k);
+    if (el && k!=='idle') el.textContent = (base[k]*(1+(G.upgCount[k]||0)))+' ◈';
+  });
+  // prestige desc
+  const req = 10*(G.prestige+1);
+  document.getElementById('prestige-desc').textContent =
+    G.level >= req
+    ? `✦ Você pode ascender! Próximo rank: ${RANKS[G.prestige+1]||'Máximo'}`
+    : `Alcance nível ${req} para ascender ao rank ${RANKS[G.prestige+1]||'máximo'}.`;
+  // gear unlock
+  if (G.prestige >= 1) document.getElementById('gear-amulet').classList.add('on');
+  if (G.prestige >= 2) document.getElementById('gear-ring').classList.add('on');
+}
+
+function addLog(msg, cls='') {
+  const log = document.getElementById('log');
+  if (log.querySelector('span')) log.innerHTML='';
+  const p = document.createElement('p');
+  p.className = cls;
+  p.textContent = msg;
+  log.prepend(p);
+  while(log.children.length>25) log.removeChild(log.lastChild);
+}
+
+function doAttack() {
+  if(!enemy||G.hp<=0) return;
+  const dmg = G.atk + Math.floor(Math.random()*10);
+  enemy.curHp = Math.max(0, enemy.curHp - dmg);
+  addLog(`⚔ Você causou ${dmg} de dano!`, 'log-hit');
+  updateEnemyUI();
+  if(enemy.curHp<=0){enemyDied();return;}
+  enemyAttack();
+}
+
+function doSkill(idx) {
+  if(!enemy||G.hp<=0) return;
+  const sk = [{name:'Corte Lunar',dmg:G.atk*2,mana:20},{name:'Domínio Ancestral',dmg:G.atk*3.5,mana:40}][idx];
+  if(G.mana<sk.mana){addLog(`Mana insuficiente para ${sk.name}!`,'log-dmg');return;}
+  G.mana=Math.max(0,G.mana-sk.mana);
+  const dmg=Math.floor(sk.dmg+Math.random()*20);
+  enemy.curHp=Math.max(0,enemy.curHp-dmg);
+  addLog(`✦ ${sk.name}: ${dmg} de dano!`, 'log-magic');
+  updateEnemyUI(); updateUI();
+  if(enemy.curHp<=0){enemyDied();return;}
+  enemyAttack();
+}
+
+function enemyAttack() {
+  if(!enemy) return;
+  const dmg = Math.max(1, enemy.atk + Math.floor(Math.random()*6)-2);
+  G.hp = Math.max(0, G.hp - dmg);
+  addLog(`${enemy.icon} ${enemy.name} causou ${dmg}!`, 'log-dmg');
+  G.mana = Math.min(G.manaMax, G.mana+6);
+  if(G.hp<=0){
+    addLog('Você caiu! Recuperando HP...','log-dmg');
+    setTimeout(()=>{ G.hp=Math.floor(G.hpMax*0.5); updateUI(); },2200);
+  }
+  updateUI();
+}
+
+function enemyDied() {
+  addLog(`✓ ${enemy.name} derrotado! +${enemy.xp} XP +${enemy.gold} ◈`, 'log-gold');
+  if(Math.random()>0.4){
+    G.items[enemy.loot] = (G.items[enemy.loot]||0)+1;
+    addLog(`◈ Item: ${enemy.loot}`, 'log-magic');
+    updateInventory();
+  }
+  G.xp += enemy.xp;
+  G.gold += enemy.gold;
+  const regen = G.upgCount.regen * 15;
+  G.hp = Math.min(G.hpMax, G.hp + regen);
+  G.mana = Math.min(G.manaMax, G.mana+20);
+  checkLevel();
+  updateUI();
+  setTimeout(pickEnemy, 700);
+}
+
+function checkLevel() {
+  while(G.xp >= G.xpMax){
+    G.xp -= G.xpMax;
+    G.level++;
+    G.xpMax = Math.floor(G.xpMax*1.3);
+    G.atk+=4; G.hpMax+=15; G.hp=G.hpMax;
+    G.manaMax+=8; G.mana=G.manaMax;
+    G.power = G.level*100 + G.prestige*500 + G.upgCount.atk*50;
+    addLog(`⭐ NÍVEL ${G.level}! Você ficou mais forte!`, 'log-level');
+  }
+}
+
+function fleeEnemy() { addLog('⇥ Você recuou.',''); pickEnemy(); }
+
+function buyUpgrade(type) {
+  const base = {atk:50,hp:80,mana:60,regen:120,idle:200};
+  const cost = base[type]*(1+(G.upgCount[type]||0));
+  if(G.gold<cost){addLog('Ouro insuficiente!','log-dmg');return;}
+  G.gold -= cost;
+  if(type==='atk'){G.atk+=10;G.upgCount.atk++;addLog(`↑ Ataque → ${G.atk}`,'log-gold');}
+  if(type==='hp'){G.hpMax+=50;G.hp=G.hpMax;G.upgCount.hp++;addLog(`↑ HP → ${G.hpMax}`,'log-gold');}
+  if(type==='mana'){G.manaMax+=30;G.mana=G.manaMax;G.upgCount.mana++;addLog(`↑ Mana → ${G.manaMax}`,'log-gold');}
+  if(type==='regen'){G.upgCount.regen++;addLog(`↑ Regeneração Nv.${G.upgCount.regen}`,'log-gold');}
+  if(type==='idle'){
+    G.idleActive=true; G.upgCount.idle=true;
+    G.idleTimer=setInterval(()=>{if(enemy&&G.hp>0)doAttack();},2000);
+    document.getElementById('upg-idle').disabled=true;
+    document.getElementById('cost-idle').textContent='Ativo';
+    addLog('⚡ Batalha automática ativa!','log-magic');
+  }
+  G.power=G.level*100+G.prestige*500+G.upgCount.atk*50;
+  updateUI();
+}
+
+function doPrestige() {
+  const req = 10*(G.prestige+1);
+  if(G.level<req){addLog(`Precisa de nível ${req} para ascender!`,'log-dmg');return;}
+  if(G.prestige>=RANKS.length-1){addLog('Rank máximo!','log-magic');return;}
+  G.prestige++;
+  G.level=1;G.xp=0;G.xpMax=100;
+  G.atk=18+G.prestige*15; G.hpMax=100+G.prestige*80; G.hp=G.hpMax;
+  G.manaMax=80+G.prestige*40; G.mana=G.manaMax;
+  G.power=G.prestige*500;
+  addLog(`✦ ASCENSÃO! ${RANKS[G.prestige]}!`,'log-level');
+  updateUI();
+}
+
+function updateInventory() {
+  const el=document.getElementById('items-list');
+  const entries=Object.entries(G.items);
+  if(!entries.length){el.textContent='Nenhum item ainda.';return;}
+  el.innerHTML=entries.map(([k,v])=>`<div class="item-entry"><span>${k}</span><span style="color:var(--gold);">×${v}</span></div>`).join('');
+}
+
+function showTab(tab) {
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('pane-'+tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+async function getAI(mode) {
+  const spk=document.getElementById('dialog-speaker');
+  const box=document.getElementById('dialog-box');
+  box.innerHTML='<span class="dialog-loading">Consultando o oráculo de Arcan...</span>';
+  const en=enemy||ENEMIES[0];
+  const prompts={
+    battle:`Você é o narrador épico do universo Arcan — um mundo de fantasia medieval mágico com sete continentes: Varyon, Brelgorn, Kaelyra, Zathari, Solvarya, Sythra e Noctharra. O herói Theodore Wolff, ${RANKS[G.prestige]} nível ${G.level} do Esquadrão Corvus, enfrenta ${en.name} (${en.type}). HP do herói: ${G.hp}/${G.hpMax}. Escreva 2 frases de narração épica e cinematográfica em português. Seja vívido e específico.`,
+    lore:`Você é um historiador do arquivo secreto de Arcan. Escreva 2-3 frases de lore sobre "${en.name}" — ${en.type}. Mencione o mundo Arcan, os Caçadores ou os continentes quando relevante. Português, tom épico e misterioso.`,
+    world:`Você é um bardo viajante de Arcan. Descreva em 2-3 frases um aspecto fascinante do universo Arcan — pode ser um dos sete continentes (Varyon, Brelgorn, Kaelyra, Zathari, Solvarya, Sythra, Noctharra), a Ordem Real de Mytheras, os Caçadores, ou o sistema de poder ancestral/divino. Português, tom poético.`,
+    enemy_speech:`Você é ${en.name}, uma criatura/personagem do universo Arcan. Fale 1-2 frases ameaçadoras ou provocativas para Theodore Wolff, o Caçador que veio te enfrentar. Em português, na primeira pessoa, com personalidade.`
+  };
+  const speakers={battle:'Narrador',lore:'Arquivo Arcan',world:'Bardo de Arcan',enemy_speech:en.name};
+  spk.textContent=speakers[mode];
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompts[mode]}]})
+    });
+    const data=await res.json();
+    box.textContent=data.content?.map(c=>c.text||'').join('')||'Erro na narração.';
+  }catch(e){
+    box.textContent='O oráculo de Arcan está silencioso...';
+  }
+}
+
+// Init
+pickEnemy();
+updateUI();
+updateInventory();
+
+// Service worker registration
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
